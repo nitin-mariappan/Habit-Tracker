@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0e0e0e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Planner">
+<link rel="manifest" href="manifest.json">
+<title>Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e0e;
+    --surface: #161616;
+    --surface2: #1e1e1e;
+    --border: #2a2a2a;
+    --accent: #c8f06e;
+    --accent2: #6ef0c8;
+    --accent3: #f06e6e;
+    --text: #f0ede6;
+    --muted: #555;
+    --work: #c8f06e;
+    --goal: #6ef0c8;
+    --habit: #f0c86e;
+    --schedule: #c86ef0;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 20px;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+
+  .header-date {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* ── BOTTOM NAV ── */
+  .bottom-nav {
+    display: flex;
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+    background: var(--bg);
+  }
+
+  .nav-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 10px 0 12px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+
+  .nav-btn .icon { font-size: 18px; }
+  .nav-btn.active { color: var(--accent); }
+
+  /* ── SCREENS ── */
+  .screen {
+    display: none;
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* ── SCREEN: SCHEDULE ── */
+  .schedule-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px 8px;
+    flex-shrink: 0;
+  }
+
+  .day-nav-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .day-nav-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 32px; height: 32px;
+    border-radius: 3px;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: border-color 0.1s;
+  }
+
+  .day-nav-btn:active { border-color: var(--accent); }
+
+  .day-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 17px;
+  }
+
+  .view-toggle {
+    display: flex;
+    gap: 4px;
+  }
+
+  .view-toggle-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    padding: 5px 10px;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.1s;
+    letter-spacing: 0.05em;
+  }
+
+  .view-toggle-btn.active { color: var(--accent); border-color: var(--accent); }
+
+  .time-grid { flex: 1; }
+
+  .time-row {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    min-height: 52px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+
+  .time-label {
+    font-size: 9px;
+    color: var(--muted);
+    padding: 6px 8px 0 0;
+    text-align: right;
+    letter-spacing: 0.04em;
+    border-right: 1px solid var(--border);
+  }
+
+  .time-slot {
+    padding: 4px 8px;
+    position: relative;
+  }
+
+  .block-pill {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 10px;
+    border-radius: 3px;
+    margin: 2px 0;
+    font-size: 12px;
+    border-left: 2px solid;
+    transition: opacity 0.1s;
+  }
+
+  .block-pill:active { opacity: 0.7; }
+  .block-pill.work { background: rgba(200,240,110,0.12); border-color: var(--work); color: var(--work); }
+  .block-pill.goal { background: rgba(110,240,200,0.12); border-color: var(--goal); color: var(--goal); }
+  .block-pill.schedule { background: rgba(200,110,240,0.12); border-color: var(--schedule); color: var(--schedule); }
+
+  .block-del { background: none; border: none; color: inherit; font-size: 16px; cursor: pointer; opacity: 0.5; padding: 0 2px; }
+
+  .add-slot-btn {
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    padding: 6px 0;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: color 0.1s;
+  }
+
+  .add-slot-btn:active { color: var(--accent); }
+
+  /* Current time */
+  .time-now-line {
+    position: absolute;
+    left: 44px; right: 0;
+    height: 1px;
+    background: var(--accent3);
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .time-now-dot {
+    position: absolute;
+    left: 38px;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent3);
+    pointer-events: none;
+    z-index: 10;
+    margin-top: -4px;
+  }
+
+  /* Week grid */
+  .week-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    padding: 16px;
+  }
+
+  .week-cell {
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 8px 6px;
+    min-height: 90px;
+    cursor: pointer;
+    transition: border-color 0.1s;
+  }
+
+  .week-cell:active { border-color: var(--muted); }
+  .week-cell.today { border-color: var(--accent); }
+  .week-day-name { font-size: 8px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 3px; }
+  .week-day-num { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 18px; margin-bottom: 6px; }
+  .week-cell.today .week-day-num { color: var(--accent); }
+  .week-dot { height: 3px; border-radius: 2px; margin-bottom: 2px; }
+
+  /* ── SCREEN: TASKS ── */
+  .section-pad { padding: 20px 20px 12px; }
+
+  .section-title {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .input-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .field {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 10px 12px;
+    border-radius: 3px;
+    outline: none;
+    transition: border-color 0.15s;
+    -webkit-appearance: none;
+  }
+
+  .field:focus { border-color: var(--accent); }
+
+  .plus-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--accent);
+    font-size: 22px;
+    width: 42px; height: 42px;
+    border-radius: 3px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.1s;
+  }
+
+  .plus-btn:active { background: rgba(200,240,110,0.08); border-color: var(--accent); }
+
+  /* Task items */
+  .task-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 3px;
+    border: 1px solid transparent;
+    margin-bottom: 4px;
+    transition: all 0.15s;
+    cursor: pointer;
+  }
+
+  .task-item:active { background: var(--surface); }
+
+  .check-box {
+    width: 18px; height: 18px;
+    border: 1px solid var(--muted);
+    border-radius: 3px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+
+  .task-item.done .check-box { background: var(--accent); border-color: var(--accent); }
+  .task-item.done .check-box::after { content: '✓'; font-size: 11px; color: #0e0e0e; font-weight: bold; }
+
+  .task-text { font-size: 13px; flex: 1; transition: all 0.15s; }
+  .task-item.done .task-text { text-decoration: line-through; color: var(--muted); }
+
+  .del-btn {
+    background: none; border: none; color: var(--muted);
+    font-size: 18px; cursor: pointer; padding: 0 4px; opacity: 0.5;
+  }
+
+  /* Habit items */
+  .habit-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 3px;
+    margin-bottom: 4px;
+  }
+
+  .habit-name { font-size: 13px; flex: 1; }
+
+  .habit-track {
+    display: flex;
+    gap: 5px;
+  }
+
+  .h-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--border);
+    cursor: pointer;
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+
+  .h-dot.done { background: var(--habit); }
+
+  /* Goal items */
+  .goal-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    transition: border-color 0.15s;
+  }
+
+  .goal-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .goal-name { font-size: 13px; }
+  .goal-pct { font-size: 12px; color: var(--goal); font-weight: 500; }
+
+  .goal-bar { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; margin-bottom: 10px; }
+  .goal-fill { height: 100%; background: var(--goal); border-radius: 2px; transition: width 0.3s; }
+
+  .goal-btns { display: flex; gap: 6px; align-items: center; }
+
+  .step-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 28px; height: 28px;
+    border-radius: 3px;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.1s;
+  }
+
+  .step-btn:active { border-color: var(--goal); color: var(--goal); }
+
+  .goal-del {
+    background: none; border: none;
+    color: var(--muted); font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    cursor: pointer; margin-left: auto;
+    letter-spacing: 0.04em;
+  }
+
+  .empty { font-size: 11px; color: var(--muted); padding: 4px 0; letter-spacing: 0.04em; }
+
+  /* ── MODAL ── */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 300;
+    display: flex; align-items: flex-end;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s;
+  }
+
+  .overlay.open { opacity: 1; pointer-events: all; }
+
+  .sheet {
+    width: 100%;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-radius: 16px 16px 0 0;
+    padding: 20px 20px 32px;
+    transform: translateY(20px);
+    transition: transform 0.2s;
+  }
+
+  .overlay.open .sheet { transform: translateY(0); }
+
+  .sheet-handle {
+    width: 36px; height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 auto 20px;
+  }
+
+  .sheet h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 17px;
+    margin-bottom: 18px;
+  }
+
+  .type-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .type-chip {
+    padding: 8px 4px;
+    border: 1px solid var(--border);
+    background: none;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    text-align: center;
+    border-radius: 3px;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: all 0.1s;
+  }
+
+  .type-chip.active.work { border-color: var(--work); color: var(--work); background: rgba(200,240,110,0.1); }
+  .type-chip.active.goal { border-color: var(--goal); color: var(--goal); background: rgba(110,240,200,0.1); }
+  .type-chip.active.schedule { border-color: var(--schedule); color: var(--schedule); background: rgba(200,110,240,0.1); }
+
+  .sheet .field { margin-bottom: 14px; width: 100%; }
+
+  .confirm-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    color: #0e0e0e;
+    border: none;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: opacity 0.1s;
+  }
+
+  .confirm-btn:active { opacity: 0.85; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 3px; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">/ planner</div>
+  <div class="header-date" id="hDate"></div>
+</header>
+
+<!-- SCREENS -->
+
+<!-- 1. SCHEDULE -->
+<div class="screen active" id="screen-schedule">
+  <div class="schedule-header">
+    <div class="day-nav-row">
+      <button class="day-nav-btn" onclick="changeDay(-1)">‹</button>
+      <div class="day-title" id="dayTitle"></div>
+      <button class="day-nav-btn" onclick="changeDay(1)">›</button>
+    </div>
+    <div class="view-toggle">
+      <button class="view-toggle-btn active" id="vDay" onclick="setCalView('day')">Day</button>
+      <button class="view-toggle-btn" id="vWeek" onclick="setCalView('week')">Week</button>
+    </div>
+  </div>
+  <div id="calBody" style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;"></div>
+</div>
+
+<!-- 2. TASKS -->
+<div class="screen" id="screen-tasks">
+  <div class="section-pad">
+    <div class="section-title">Work Tasks</div>
+    <div class="input-row">
+      <input class="field" id="taskInput" placeholder="New task..." onkeydown="if(event.key==='Enter')addTask()">
+      <button class="plus-btn" onclick="addTask()">+</button>
+    </div>
+    <div id="taskList"></div>
+  </div>
+</div>
+
+<!-- 3. HABITS -->
+<div class="screen" id="screen-habits">
+  <div class="section-pad">
+    <div class="section-title">Habits — last 7 days</div>
+    <div class="input-row">
+      <input class="field" id="habitInput" placeholder="New habit..." onkeydown="if(event.key==='Enter')addHabit()">
+      <button class="plus-btn" onclick="addHabit()">+</button>
+    </div>
+    <div id="habitList"></div>
+  </div>
+</div>
+
+<!-- 4. GOALS -->
+<div class="screen" id="screen-goals">
+  <div class="section-pad">
+    <div class="section-title">Goals</div>
+    <div class="input-row">
+      <input class="field" id="goalInput" placeholder="New goal..." onkeydown="if(event.key==='Enter')addGoal()">
+      <button class="plus-btn" onclick="addGoal()">+</button>
+    </div>
+    <div id="goalList"></div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="switchTab('schedule', this)">
+    <span class="icon">📅</span>Schedule
+  </button>
+  <button class="nav-btn" onclick="switchTab('tasks', this)">
+    <span class="icon">✓</span>Tasks
+  </button>
+  <button class="nav-btn" onclick="switchTab('habits', this)">
+    <span class="icon">◉</span>Habits
+  </button>
+  <button class="nav-btn" onclick="switchTab('goals', this)">
+    <span class="icon">◎</span>Goals
+  </button>
+</nav>
+
+<!-- ADD BLOCK SHEET -->
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeSheet()">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h3>Add Block</h3>
+    <div class="type-row">
+      <button class="type-chip active work" id="chipWork" onclick="pickType('work')">Work</button>
+      <button class="type-chip goal" id="chipGoal" onclick="pickType('goal')">Goal</button>
+      <button class="type-chip schedule" id="chipSchedule" onclick="pickType('schedule')">Schedule</button>
+    </div>
+    <input class="field" id="blockTitle" placeholder="What are you doing?" onkeydown="if(event.key==='Enter')saveBlock()">
+    <button class="confirm-btn" onclick="saveBlock()">Add</button>
+  </div>
+</div>
+
+<script>
+// ── STATE ───────────────────────────────────────────────────────
+const KEY = 'planner_pwa_v1';
+let S = { tasks:[], habits:[], goals:[], blocks:{}, habitDays:{}, _id:1 };
+
+function load() {
+  try { const d = localStorage.getItem(KEY); if(d) S = JSON.parse(d); } catch(e){}
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+function uid() { return S._id++; }
+
+// ── DATE ────────────────────────────────────────────────────────
+let curDate = new Date();
+let calView = 'day';
+
+function dkey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function isToday(d) {
+  const t = new Date();
+  return d.getFullYear()===t.getFullYear() && d.getMonth()===t.getMonth() && d.getDate()===t.getDate();
+}
+
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function fmtDay(d) { return `${DAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}`; }
+
+function changeDay(n) {
+  curDate = new Date(curDate);
+  curDate.setDate(curDate.getDate() + n);
+  renderCal();
+}
+
+function setCalView(v) {
+  calView = v;
+  document.getElementById('vDay').classList.toggle('active', v==='day');
+  document.getElementById('vWeek').classList.toggle('active', v==='week');
+  renderCal();
+}
+
+// ── TAB NAV ─────────────────────────────────────────────────────
+function switchTab(id, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── CALENDAR ────────────────────────────────────────────────────
+const HOURS = [6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22];
+const typeColors = { work:'#c8f06e', goal:'#6ef0c8', schedule:'#c86ef0' };
+
+function renderCal() {
+  document.getElementById('hDate').textContent =
+    curDate.toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'});
+  document.getElementById('dayTitle').textContent = fmtDay(curDate);
+
+  if (calView === 'day') renderDayGrid();
+  else renderWeekGrid();
+}
+
+function renderDayGrid() {
+  const key = dkey(curDate);
+  const dayB = S.blocks[key] || {};
+  const now = new Date();
+  const nowH = now.getHours(), nowM = now.getMinutes();
+
+  let html = '';
+  HOURS.forEach(h => {
+    const lbl = h===12 ? '12p' : h>12 ? `${h-12}p` : `${h}a`;
+    const blocks = dayB[h] || [];
+    const isCurH = isToday(curDate) && nowH === h;
+    const topPct = isCurH ? Math.round((nowM/60)*48) : 0;
+
+    html += `<div class="time-row">`;
+    if(isCurH) {
+      html += `<div class="time-now-dot" style="top:${topPct+6}px"></div>`;
+      html += `<div class="time-now-line" style="top:${topPct+10}px"></div>`;
+    }
+    html += `<div class="time-label">${lbl}</div>`;
+    html += `<div class="time-slot">`;
+    blocks.forEach((b,i) => {
+      html += `<div class="block-pill ${b.type}">
+        <span>${b.title}</span>
+        <button class="block-del" onclick="delBlock('${key}',${h},${i})">×</button>
+      </div>`;
+    });
+    html += `<button class="add-slot-btn" onclick="openSheet(${h})">+ add</button>`;
+    html += `</div></div>`;
+  });
+  document.getElementById('calBody').innerHTML = html;
+
+  // Scroll to current hour
+  if (isToday(curDate)) {
+    const idx = HOURS.indexOf(nowH);
+    if (idx > -1) {
+      setTimeout(() => {
+        const rows = document.querySelectorAll('.time-row');
+        if (rows[idx]) rows[idx].scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }, 50);
+    }
+  }
+}
+
+function renderWeekGrid() {
+  const start = new Date(curDate);
+  start.setDate(start.getDate() - start.getDay());
+
+  let html = '<div class="week-grid">';
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(start);
+    d.setDate(d.getDate() + i);
+    const key = dkey(d);
+    const allBlocks = Object.values(S.blocks[key] || {}).flat();
+    const todayCls = isToday(d) ? ' today' : '';
+
+    html += `<div class="week-cell${todayCls}" onclick="gotoDay('${key}')">`;
+    html += `<div class="week-day-name">${DAYS[i]}</div>`;
+    html += `<div class="week-day-num">${d.getDate()}</div>`;
+    allBlocks.slice(0,4).forEach(b => {
+      html += `<div class="week-dot" style="background:${typeColors[b.type]||'#555'}"></div>`;
+    });
+    html += `</div>`;
+  }
+  html += '</div>';
+  document.getElementById('calBody').innerHTML = html;
+}
+
+function gotoDay(key) {
+  const [y,m,d] = key.split('-').map(Number);
+  curDate = new Date(y, m-1, d);
+  setCalView('day');
+}
+
+// ── BLOCK SHEET ─────────────────────────────────────────────────
+let pendingHour = null;
+let selType = 'work';
+
+function openSheet(hour) {
+  pendingHour = hour;
+  document.getElementById('blockTitle').value = '';
+  document.getElementById('overlay').classList.add('open');
+  setTimeout(() => document.getElementById('blockTitle').focus(), 200);
+}
+
+function closeSheet() {
+  document.getElementById('overlay').classList.remove('open');
+}
+
+function pickType(t) {
+  selType = t;
+  ['work','goal','schedule'].forEach(x => {
+    const c = document.getElementById('chip'+x.charAt(0).toUpperCase()+x.slice(1));
+    c.className = `type-chip ${x}` + (x===t ? ' active' : '');
+  });
+}
+
+function saveBlock() {
+  const title = document.getElementById('blockTitle').value.trim();
+  if (!title) return;
+  const key = dkey(curDate);
+  if (!S.blocks[key]) S.blocks[key] = {};
+  if (!S.blocks[key][pendingHour]) S.blocks[key][pendingHour] = [];
+  S.blocks[key][pendingHour].push({ title, type: selType });
+  save(); closeSheet(); renderDayGrid();
+}
+
+function delBlock(key, hour, idx) {
+  S.blocks[key][hour].splice(idx, 1);
+  if (!S.blocks[key][hour].length) delete S.blocks[key][hour];
+  save(); renderCal();
+}
+
+// ── TASKS ────────────────────────────────────────────────────────
+function addTask() {
+  const el = document.getElementById('taskInput');
+  const text = el.value.trim();
+  if (!text) return;
+  S.tasks.push({ id: uid(), text, done: false });
+  el.value = ''; save(); renderTasks();
+}
+
+function toggleTask(id) {
+  const t = S.tasks.find(x => x.id===id);
+  if (t) t.done = !t.done;
+  save(); renderTasks();
+}
+
+function delTask(id) {
+  S.tasks = S.tasks.filter(x => x.id!==id);
+  save(); renderTasks();
+}
+
+function renderTasks() {
+  const el = document.getElementById('taskList');
+  if (!S.tasks.length) { el.innerHTML = '<div class="empty">No tasks yet</div>'; return; }
+  el.innerHTML = S.tasks.map(t => `
+    <div class="task-item ${t.done?'done':''}" onclick="toggleTask(${t.id})">
+      <div class="check-box"></div>
+      <span class="task-text">${t.text}</span>
+      <button class="del-btn" onclick="event.stopPropagation();delTask(${t.id})">×</button>
+    </div>
+  `).join('');
+}
+
+// ── HABITS ───────────────────────────────────────────────────────
+function addHabit() {
+  const el = document.getElementById('habitInput');
+  const name = el.value.trim();
+  if (!name) return;
+  S.habits.push({ id: uid(), name });
+  el.value = ''; save(); renderHabits();
+}
+
+function delHabit(id) {
+  S.habits = S.habits.filter(x => x.id!==id);
+  save(); renderHabits();
+}
+
+function toggleHabitDay(hid, offset) {
+  const d = new Date();
+  d.setDate(d.getDate() - offset);
+  const key = dkey(d);
+  if (!S.habitDays[key]) S.habitDays[key] = {};
+  S.habitDays[key][hid] = !S.habitDays[key][hid];
+  save(); renderHabits();
+}
+
+function renderHabits() {
+  const el = document.getElementById('habitList');
+  if (!S.habits.length) { el.innerHTML = '<div class="empty">No habits yet</div>'; return; }
+  el.innerHTML = S.habits.map(h => {
+    const dots = [6,5,4,3,2,1,0].map(off => {
+      const d = new Date();
+      d.setDate(d.getDate()-off);
+      const key = dkey(d);
+      const done = S.habitDays[key] && S.habitDays[key][h.id];
+      return `<div class="h-dot ${done?'done':''}" onclick="toggleHabitDay(${h.id},${off})" title="${off===0?'Today':off+'d ago'}"></div>`;
+    }).join('');
+    return `<div class="habit-item">
+      <span class="habit-name">${h.name}</span>
+      <div class="habit-track">${dots}</div>
+      <button class="del-btn" onclick="delHabit(${h.id})">×</button>
+    </div>`;
+  }).join('');
+}
+
+// ── GOALS ────────────────────────────────────────────────────────
+function addGoal() {
+  const el = document.getElementById('goalInput');
+  const name = el.value.trim();
+  if (!name) return;
+  S.goals.push({ id: uid(), name, progress: 0 });
+  el.value = ''; save(); renderGoals();
+}
+
+function delGoal(id) {
+  S.goals = S.goals.filter(x => x.id!==id);
+  save(); renderGoals();
+}
+
+function stepGoal(id, dir) {
+  const g = S.goals.find(x => x.id===id);
+  if (g) g.progress = Math.max(0, Math.min(100, g.progress + dir*10));
+  save(); renderGoals();
+}
+
+function renderGoals() {
+  const el = document.getElementById('goalList');
+  if (!S.goals.length) { el.innerHTML = '<div class="empty">No goals yet</div>'; return; }
+  el.innerHTML = S.goals.map(g => `
+    <div class="goal-item">
+      <div class="goal-top">
+        <span class="goal-name">${g.name}</span>
+        <span class="goal-pct">${g.progress}%</span>
+      </div>
+      <div class="goal-bar"><div class="goal-fill" style="width:${g.progress}%"></div></div>
+      <div class="goal-btns">
+        <button class="step-btn" onclick="stepGoal(${g.id},-1)">−</button>
+        <button class="step-btn" onclick="stepGoal(${g.id},1)">+</button>
+        <button class="goal-del" onclick="delGoal(${g.id})">× remove</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── INIT ─────────────────────────────────────────────────────────
+load();
+renderCal();
+renderTasks();
+renderHabits();
+renderGoals();
+
+// Service worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+
+setInterval(() => { if(calView==='day') renderDayGrid(); }, 60000);
+</script>
+</body>
+</html>
